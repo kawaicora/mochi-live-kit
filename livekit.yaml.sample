@@ -13,18 +13,28 @@ rtc:
   tcp_port: 7881
   port_range_start: 20000
   port_range_end: 25000
-  # 通过 STUN 自动探测服务器公网 IP（服务器为 NAT 内云主机时使用）
+  # 通过 STUN 自动探测服务器公网 IP（动态 IP，不写死 node_ip；换 IP 重启 SFU 刷新）
   use_external_ip: true
+  # NAT/DMZ 下 SFU 回探自身外部 IP（self-ping）不通时跳过校验，避免外部 IP 被丢弃。
+  skip_external_ip_validation: true
   # 同时向客户端广告内网 + 公网候选：同网段/内网客户端可以直连（host 候选），
   # 公网客户端走映射后的公网 IP，能直连就直连，不强制绕 TURN。
   advertise_internal_ip: true
   # UDP 不稳定时自动回退到 ICE/TCP 或 TURN
   allow_tcp_fallback: true
-  # 客户端可用于直连（STUN）的服务器：客户端会先打 STUN 获取反射候选，
-  # 能 P2P 直连就直连，直连失败才走下面的 TURN 中继。
+  # 客户端/SFU 用于直连（STUN）的服务器：先打 STUN 获取反射候选，
+  # 能直连就直连，直连失败才走下面的 TURN 中继。本机 coturn 同时作为主 STUN
+  # （域名跟随动态 IP），Google/Cloudflare 为辅。
   stun_servers:
+    - CHANGE_ME_TURN_HOST:3478
     - stun.l.google.com:19302
     - stun.cloudflare.com:3478
+  # IP 候选过滤：排除 Docker 网桥网段（远端不可达），只保留真实内网与公网/IPv6 候选。
+  ips:
+    excludes:
+      - 172.16.0.0/12
+      - 192.168.16.0/20
+      - 192.168.32.0/20
   # TURN 中继（直连失败时的兜底）：本机 coturn（host 网络，app.kawaimoe.org:3478）。
   turn_servers:
     - host: CHANGE_ME_TURN_HOST      # 例：app.example.com

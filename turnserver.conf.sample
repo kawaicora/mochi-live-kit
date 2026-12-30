@@ -4,8 +4,10 @@
 # 主监听端口（TCP+UDP 共用 3478）
 listening-port=3478
 
-# 公网IP【务必替换为你的服务器公网IP】
-external-ip=YOUR_PUBLIC_IP
+# 公网 IP：不在此写死。动态公网 IP 由 docker-compose 启动命令解析 DDNS 域名
+# （TURN_DDNS_HOST，默认 app.kawaimoe.dpdns.org）后经 --external-ip 注入；
+# NAT/DMZ 部署下 coturn 必须通告公网映射 IP。
+# external-ip=YOUR_PUBLIC_IP
 # 绑定所有网卡
 listening-ip=0.0.0.0
 

@@ -5,7 +5,7 @@
 #   1. 检测 docker compose 或 docker-compose（二者存在哪个用哪个）
 #   2. 缺少真实配置时自动从 *.sample 复制
 #   3. 检测到占位符时自动生成 API key/secret 与 TURN 密码，同步写入三处配置
-#   4. 自动探测公网 IP 填入 coturn external-ip
+#   4. coturn external-ip 由 DDNS 域名动态解析，不在 conf 写死
 #   5. docker compose up -d
 #   6. 打印 LiveKit 日志
 #
@@ -91,24 +91,11 @@ if ((Read-Utf8 'livekit.yaml').Contains('CHANGE_ME_LIVEKIT_KEY')) {
   Log 'livekit.yaml 已有真实密钥，跳过生成'
 }
 
-# ---------- 4. 自动填公网 IP（coturn external-ip） ----------
-if ((Read-Utf8 'turnserver.conf').Contains('YOUR_PUBLIC_IP')) {
-  $pubIp = $null
-  foreach ($u in @('https://api.ipify.org', 'https://ifconfig.me/ip', 'https://ipinfo.io/ip')) {
-    try {
-      $pubIp = (Invoke-RestMethod -Uri $u -TimeoutSec 5).ToString().Trim()
-      if ($pubIp) { break }
-    } catch { }
-  }
-  if ($pubIp) {
-    $t = Read-Utf8 'turnserver.conf'
-    $t = $t.Replace('YOUR_PUBLIC_IP', $pubIp)
-    Write-Utf8 'turnserver.conf' $t
-    Log "coturn external-ip 自动填为 $pubIp"
-  } else {
-    Warn '未能探测公网 IP，请手动修改 turnserver.conf 的 external-ip'
-  }
-}
+# ---------- 4. coturn 公网 IP（DDNS 动态解析，不静态写 conf） ----------
+# 公网 IP 为动态地址：coturn external-ip 不再写死在 turnserver.conf。
+# docker-compose 启动 coturn 时解析 DDNS 域名（app.kawaimoe.dpdns.org，见 compose coturn command）
+# 得到当前公网 IP，经 --external-ip 注入；解析失败回退镜像内置 detect-external-ip。
+Log 'coturn external-ip 由 DDNS 域名动态解析（app.kawaimoe.dpdns.org），不在 conf 写死'
 
 # ---------- 5. 启动 ----------
 Log 'docker compose up -d ...'

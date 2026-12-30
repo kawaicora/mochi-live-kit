@@ -44,7 +44,13 @@ services:
     container_name: coturn-3fc8d7
     restart: always
     network_mode: host
-    command: []
+    # 动态公网 IP：启动时解析 DDNS 域名（app.kawaimoe.dpdns.org）得到当前公网映射 IP，
+    # 经 --external-ip 注入；DDNS 解析失败时回退镜像内置 detect-external-ip。
+    # coturn 在 NAT/DMZ 后必须通告公网 IP。注意：compose 层会对 $ 做变量插值，命令里的
+    # 字面 $ 必须写成 $$，compose 渲染后还原为 $，再由镜像 entrypoint 在容器内 eval 展开。
+    command:
+      - --log-file=stdout
+      - --external-ip=$$(PUB=$$(dig +short app.kawaimoe.dpdns.org 2>/dev/null | head -1); [ -n "$$PUB" ] && echo "$$PUB" || detect-external-ip)
     volumes:
       - ./turnserver.conf:/etc/coturn/turnserver.conf
       - ./turnserver.log:/var/log/turnserver.log

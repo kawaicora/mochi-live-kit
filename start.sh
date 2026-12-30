@@ -81,18 +81,12 @@ else
   log "livekit.yaml 已有真实密钥，跳过生成"
 fi
 
-# ---------- 4. 自动填公网 IP（coturn external-ip） ----------
-if grep -q 'YOUR_PUBLIC_IP' turnserver.conf 2>/dev/null; then
-  PUBIP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
-  [ -z "$PUBIP" ] && PUBIP="$(curl -fsS --max-time 5 https://ifconfig.me 2>/dev/null || true)"
-  [ -z "$PUBIP" ] && PUBIP="$(curl -fsS --max-time 5 https://ipinfo.io/ip 2>/dev/null || true)"
-  if [ -n "$PUBIP" ]; then
-    sed -i "s/YOUR_PUBLIC_IP/${PUBIP}/" turnserver.conf
-    log "coturn external-ip 自动填为 $PUBIP"
-  else
-    warn "未能探测公网 IP，请手动修改 turnserver.conf 的 external-ip"
-  fi
-fi
+# ---------- 4. coturn 公网 IP（DDNS 动态解析，不静态写 conf） ----------
+# 公网 IP 为动态地址：coturn external-ip 不再写死在 turnserver.conf。
+# docker-compose 启动 coturn 时会解析 DDNS 域名（app.kawaimoe.dpdns.org，见
+# compose coturn command）得到当前公网 IP，经 --external-ip 注入；解析失败回退
+# 镜像内置 detect-external-ip。IP 变化后重启 coturn 刷新即可。
+log "coturn external-ip 由 DDNS 域名动态解析（app.kawaimoe.dpdns.org），不在 conf 写死"
 
 # ---------- 5. 启动 ----------
 log "docker compose up -d ..."
